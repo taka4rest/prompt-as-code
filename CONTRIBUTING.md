@@ -19,7 +19,7 @@ We treat prompt patterns like software protocols. Major changes require a PEP.
 **PEP Requirements:**
 1.  **Fork & Create**: Create `peps/pep-XXXX.md`.
 2.  **Strict Verification**: Your proposal must include a "Verification Grid".
-    * ✅ **Universal**: Works on GPT-4, Claude 3, Gemini 1.5.
+    * ✅ **Universal**: Works on GPT-5.6, Claude Opus/Fable/Sonnet 5, Gemini 3.x.
     * ⚠️ **Model-Specific**: Clearly marked as "Vendor Extension" (e.g., specific to Claude).
 3.  **No "Vibes"**: Proposals like "Add 'Please'" will be rejected unless accompanied by statistically significant benchmark data (N>50).
 

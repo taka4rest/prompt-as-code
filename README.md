@@ -15,17 +15,19 @@ Just as we have HTTP for the web and PEP8 for Python, we need a standard for com
 
 ## 📚 The Standard
 
-**[Read the Standards (v0.3.0)](STANDARDS.md)** — *Pre-release*
+**[Read the Standards (v0.4.0)](STANDARDS.md)** — *Pre-release*
 
 ### Core Concepts
 *   **Markdown-Native**: Use the format LLMs were trained on.
 *   **The "Markdown + XML" Hybrid**: Use Markdown for instructions, XML for data boundaries.
 *   **Explicit Variable Declaration**: `{variable}: """value"""`.
 
-### ⭐ New in v0.3.0
+### What's in v0.4.0
+*   **Context Engineering**: Positioning prompt engineering within the broader discipline of context engineering.
 *   **CO-STAR Framework**: Enterprise-grade 6-element prompt structuring (Context, Objective, Style, Tone, Audience, Response).
 *   **Structured Reasoning**: SCoT (Structured Chain of Thought), CoVe (Chain of Verification), CoD (Chain of Density).
 *   **LLMOps**: Version control, observability, evaluation testing, and governance frameworks for prompts.
+*   **Updated model references**: GPT-5.6, Claude Opus/Fable/Sonnet 5, Gemini 3.x.
 
 ## 🤝 Contributing
 

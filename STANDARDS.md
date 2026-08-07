@@ -1,4 +1,4 @@
-# Prompt Engineering Standards v0.3.0
+# Prompt Engineering Standards v0.4.0
 
 > **Why does Prompt need a Syntax?**
 > 
@@ -19,11 +19,16 @@
 3.  [Delimiters Usage](#delimiters-usage)
 4.  [Global Standards](#global-standards)
 5.  [Structuring Patterns](#structuring-patterns)
-6.  [Structured Reasoning](#structured-reasoning) ⭐ **NEW**
+6.  [Structured Reasoning](#structured-reasoning)
 7.  [Prompt Chaining & Context Management](#prompt-chaining--context-management)
-8.  [LLMOps (Operations Management)](#llmops-operations-management) ⭐ **NEW**
-9.  [Anti-patterns](#anti-patterns)
-10. [Debugging Best Practices](#debugging-best-practices)
+8.  [Information Management (RAG & Memory)](#information-management-rag--memory)
+9.  [LLMOps (Operations Management)](#llmops-operations-management)
+10. [Anti-patterns](#anti-patterns)
+11. [Debugging Best Practices](#debugging-best-practices)
+12. [Context Engineering](#context-engineering)
+13. [Security Considerations](#-security-considerations)
+14. [Language Policy](#-language-policy)
+15. [Terminology](#-terminology)
 
 ---
 
@@ -131,19 +136,19 @@ result = get_data("user_id")
 #### Pattern C: Triple Backticks ` ``` `
 **Usage:** When the data contains code blocks or Markdown.
 
-```markdown
+````markdown
 {markdown_example}:
 ```text
 # Header
 - List item
 `code`
 ```
-```
+````
 
 **Benefits:**
 -   Widely recognized (Python docstring style).
 -   Visually distinct.
--   Robust across most LLMs (GPT-4, Claude 3, Gemini 1.5).
+-   Robust across most LLMs (GPT-5.6, Claude Opus/Fable/Sonnet 5, Gemini 3.x).
 
 ### Level 2: XML Tags (For Nested Data)
 
@@ -268,9 +273,9 @@ Output: "Workout from home: '5-Minute Muscle Habit'"
 Input: {service_category}
 ```
 
-### CO-STAR Framework ⭐ NEW
+### CO-STAR Framework
 
-The CO-STAR framework, developed by Singapore Government's GovTech Data Science & AI team, is widely cited as the gold standard for prompt design in enterprise and public sector applications.
+The CO-STAR framework, introduced by Sheila Teo at the GovTech Singapore GPT-4 Prompt Engineering Competition (2023), is a widely adopted structured approach for prompt design in enterprise and public sector applications.
 
 #### The 6 Elements of CO-STAR
 
@@ -437,39 +442,28 @@ To create an attractive, personalized scout email in English that makes the cand
 
 **💡 Why `[Step 1]` instead of `Step 1` or `1.`?**
 
-When writing multi-step instructions, the notation you use matters significantly. Here's why bracketed notation is recommended:
+Bracketed notation provides structural benefits for prompt engineering workflows:
 
-| Notation | Example | Problem |
-|:---------|:--------|:--------|
-| **Plain Text** | `Step 1: Analyze the data` | Ambiguous. LLMs may treat this as descriptive text, not an executable command. |
-| **Numbered List** | `1. Analyze the data` | Markdown list syntax. The AI may interpret this as a bullet point, not a sequential command. |
-| **Bracketed** | `[Step 1] Analyze the data` | ✅ **Unambiguous.** The brackets signal "this is a command identifier," not prose. |
+| Notation | Example | Consideration |
+|:---------|:--------|:--------------|
+| **Plain Text** | `Step 1: Analyze the data` | Works, but harder to reference in downstream prompts. |
+| **Numbered List** | `1. Analyze the data` | Works, but Markdown renderers may reformat numbering. |
+| **Bracketed** | `[Step 1] Analyze the data` | ✅ **Recommended.** Explicit identifiers that can be referenced across prompt chains. |
 
 **Recommended Notation:**
 *   `[Step 1]`, `[Step 2]`, etc. for general-purpose prompts.
 *   `[C1]`, `[C2]`, etc. (Command 1, 2...) for prompts where you want to emphasize that these are **executable commands**, not suggestions.
 
-**Why does this matter?**
-LLMs are trained on diverse text, including casual writing, documentation, and code. Without clear delimiters:
-*   The AI might skip a step, thinking it's just commentary.
-*   Steps may be executed out of order.
-*   In prompt chains, downstream prompts may fail to reference prior outputs correctly.
-
-**Example of ambiguity:**
-```markdown
-❌ Bad:
-Step 1: Analyze the data.
-Step 2: Generate a summary.
-
-(The AI might treat this as a description of what *will* happen, not what it *must* do.)
-```
+**Why bracketed notation is recommended:**
+*   **Task decomposition:** Each bracketed step becomes a discrete unit the LLM can focus on individually.
+*   **HITL (Human-in-the-Loop):** Bracketed steps serve as natural checkpoints for human review between stages.
+*   **Cross-referencing:** Downstream prompts can reference `[Step 2]` output unambiguously—essential in prompt chaining.
+*   **Output separation:** Results from each step can be extracted and processed independently.
 
 ```markdown
-✅ Good:
+✅ Recommended:
 [Step 1] Analyze the {data} and output as {analysis}.
 [Step 2] Using {analysis}, generate a summary.
-
-(The AI recognizes these as discrete, sequential commands.)
 ```
 
 #### 6. Few-shot Prompting (Examples) 💡
@@ -525,13 +519,15 @@ Summarize the content of {article} for a primary school student.
 
 ---
 
-## Structured Reasoning ⭐ NEW
+## Structured Reasoning
 
 > **Important**: Enterprise business processes (legal document analysis, financial risk assessment, etc.) are not simple tasks that can be completed with a single instruction. Here, the design of **reasoning processes (Process Flow)**—how to make the model "think"—becomes critical.
 
 ### Structured Chain of Thought (SCoT)
 
-The instruction "Think step-by-step" (Chain of Thought: CoT) is widely known, but in enterprise systems, this thought process itself needs to be **captured as structured data**.
+The instruction "Think step-by-step" (Chain of Thought: CoT) is widely known. Some frontier models (Claude with extended thinking, OpenAI o-series) now perform chain-of-thought reasoning internally when enabled, while others (Claude Opus/Fable/Sonnet 5 in standard mode, GPT-5.6 Sol, Gemini 3.1 Pro) do so only when prompted. Regardless, the value of SCoT has **not** diminished—it has shifted. The point is no longer to *make* the model think, but to **structure, observe, and audit** how it thinks. In enterprise systems, this thought process needs to be **captured as structured data**.
+
+> **Note:** User-defined `<thinking>` tags in prompts and provider-native extended thinking (e.g., Claude's `thinking` API parameter, OpenAI reasoning tokens) are distinct mechanisms. The former is a prompt technique that structures visible output; the latter is a model feature controlled via API parameters that may return summaries rather than full reasoning. This section covers the prompt technique.
 
 #### Recommended Pattern: Separation with XML Tags
 
@@ -560,7 +556,7 @@ Analyze the following problem and output your thought process and final answer s
 
 ### Chain of Verification (CoVe)
 
-For domains requiring high accuracy (medical, legal, compliance), the **Chain of Verification (CoVe)** pattern is becoming standard.
+For domains requiring high accuracy (medical, legal, compliance), the **Chain of Verification (CoVe)** pattern is a recommended technique for structured self-checking.
 
 #### CoVe Standard Flow
 
@@ -611,7 +607,7 @@ Based on {verification_results}, revise {draft} and generate the final answer.
 
 ### Chain of Density (CoD)
 
-For summarization tasks, **Chain of Density (CoD)** is the reference standard method for preventing information loss while maintaining conciseness.
+For summarization tasks, **Chain of Density (CoD)** is an effective method for preventing information loss while maintaining conciseness.
 
 #### CoD Standard Flow
 
@@ -767,6 +763,8 @@ When reviewing prompt chains, verify the data flow:
 ## Information Management (RAG & Memory)
 
 > **Rule:** "Pass only what is needed" > "Pass everything"
+>
+> **Scope Note (2026):** This section covers classical RAG (retrieve → inject) patterns. With the rise of agentic AI (Claude Code, Codex, etc.) that can directly read files, search the web, and traverse codebases, the boundary between "retrieval" and "agent tool use" is blurring. The principles below—filtering, ranking, and passing only what is needed—remain valid regardless of retrieval method.
 
 ### RAG (Retrieval-Augmented Generation) Best Practices
 
@@ -779,8 +777,8 @@ context = "\n".join(results)   # Noise overload
 **✅ Best Practice: Filter and Rank**
 ```python
 results = search(query, k=10)
-filtered = [r for r in results if r.score > 0.7] # Quality filter
-context = "\n".join(filtered[:3]) # Top 3 only
+filtered = [r for r in results if r.score > 0.7]
+context = "\n".join([str(r) for r in filtered[:3]])
 ```
 
 **Benefits:**
@@ -790,7 +788,7 @@ context = "\n".join(filtered[:3]) # Top 3 only
 
 ---
 
-## LLMOps (Operations Management) ⭐ NEW
+## LLMOps (Operations Management)
 
 > **Important**: In enterprise systems, prompts are not "write once and forget" assets—they need to be continuously managed and monitored. This section covers standardized management practices from an LLMOps (Large Language Model Operations) perspective.
 
@@ -817,9 +815,11 @@ You are an experienced prompt engineer.
 
 | Version Change | Example | Content Changed |
 |:---------------|:--------|:----------------|
-| **Major (Breaking)** | v0.x → v1.0.0 | Stable release, API contract established |
-| **Minor (Feature)** | v0.2.0 → v0.3.0 | New sections added, constraints added |
-| **Patch (Bug fix)** | v0.3.0 → v0.3.1 | Typo fixes, minor wording adjustments |
+| **Major (Breaking)** | v0.x → v1.0.0 | Stable release, public API contract established |
+| **Minor (Feature)** | v1.0.0 → v1.1.0 | New sections added, constraints added (backward-compatible) |
+| **Patch (Bug fix)** | v1.1.0 → v1.1.1 | Typo fixes, minor wording adjustments |
+
+> **Note:** During initial development (`0.y.z`), any version bump may include breaking changes. SemVer stability guarantees apply from `v1.0.0` onward.
 
 #### Registry Management Example
 
@@ -979,6 +979,35 @@ If a prompt fails, check:
 
 ---
 
+## Context Engineering
+
+> **Note (2026):** The industry has shifted its vocabulary from "prompt engineering" to "context engineering"—a term popularised by Andrej Karpathy (June 2025) and subsequently adopted by Anthropic, Gartner, and LangChain. This specification was written before the term took hold, but its contents already address the core of context design.
+
+### What This Spec Already Covers
+
+| Section | Context Engineering Relevance |
+|:--------|:------------------------------|
+| **§ 5 Structuring Patterns** | Defines how context is organised: Role, Context, Goal, Constraints—8 structural components. |
+| **§ 6 Structured Reasoning** | Loop design (CoVe, CoD) for iterative context refinement and verification. |
+| **§ 7 Prompt Chaining** | Context management across multi-step interactions. Data dependency tracking and context degradation prevention. |
+| **§ 1.3 Reproducibility** | Eliminating implicit context dependencies. Managing context explicitly by principle. |
+| **§ 8 LLMOps** | Version control, observability, and governance of context artifacts. |
+
+### What This Spec Does Not (Yet) Cover
+
+The following patterns are increasingly important in agentic AI workflows and are candidates for future versions:
+
+-   **Persistent context files** (e.g., `CLAUDE.md`, project rule files) — context that survives beyond a single conversation.
+-   **Tool and agent definitions** — specifying what tools an AI can use, when, and with what constraints.
+-   **Structured output schemas** (JSON mode, function calling) — constraining the shape of AI output at the API level.
+-   **Multi-agent context passing** — how context flows between cooperating agents.
+
+### Prompt Engineering Is Not Dead
+
+Prompt engineering was not replaced by context engineering—it was **subsumed**. A prompt is one component of context. As the scope of what we manage expands (system prompts, tool definitions, agent instructions, persistent files), the syntax and quality discipline that this specification provides becomes **more** important, not less.
+
+---
+
 ## 🔒 Security Considerations
 
 ### Delimiters as Defense-in-Depth
@@ -993,6 +1022,8 @@ Structured delimiters (XML tags, triple quotes) significantly **reduce** the ris
 > - Regular security audits of prompt templates
 
 **Best Practice:** Treat delimiters as one layer in a comprehensive security strategy, not as a complete solution.
+
+> **Indirect Prompt Injection:** In systems that incorporate external content (RAG-retrieved documents, tool outputs, user-uploaded files), the injection surface extends beyond direct user input. Apply the same delimiter discipline to all untrusted content injected into prompts programmatically—wrap retrieved passages and tool results in delimiters just as you would user input.
 
 ---
 
@@ -1010,7 +1041,7 @@ If you're maintaining a translation:
 
 1. Keep technical terms in English with local language explanations (e.g., "Few-shot Prompting (数例提示)").
 2. Use the Terminology section below as your reference.
-3. Add a header note: `> This is a translation of STANDARDS.md v2.0. Last synced: [DATE]`
+3. Add a header note: `> This is a translation of STANDARDS.md v0.4.0. Last synced: [DATE]`
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for translation workflow details.
 
@@ -1021,7 +1052,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for translation workflow details.
 | English | Definition |
 |:--------|:-----------|
 | **Prompt** | The complete input text sent to an LLM, including instructions and data. |
-| **Prompt Engineering** | The practice of designing effective prompts to achieve desired LLM outputs. |
+| **Prompt Engineering** | The practice of designing effective prompts to achieve desired LLM outputs. Now understood as a subset of Context Engineering. |
+| **Context Engineering** | The discipline of designing, creating, and managing all information provided to an AI system—including prompts, documents, tool definitions, and persistent files. |
 | **Few-shot Prompting** | Providing examples within the prompt to guide the AI's response format and style. |
 | **Chain-of-Thought (CoT)** | Prompting technique that asks the AI to show its reasoning steps. |
 | **Delimiter** | Symbols (e.g., `"""`, `<tag>`) that mark boundaries between data and instructions. |
@@ -1031,6 +1063,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for translation workflow details.
 | **RAG (Retrieval-Augmented Generation)** | Technique combining information retrieval with LLM generation. |
 | **System Prompt** | The initial instruction that defines the AI's role and behavior. |
 | **User Prompt** | The specific task or query from the end user. |
+| **Agent** | An AI system that can use tools, make decisions, and take multi-step actions autonomously. |
+| **Tool Use / Function Calling** | The ability for an LLM to invoke external tools (APIs, file operations, search) as part of its response. |
+| **MCP (Model Context Protocol)** | An open protocol for connecting AI agents to external tools and data sources. |
+| **Structured Output** | Constraining LLM output to a predefined schema (e.g., JSON mode). Distinct from function calling, which requests actions rather than constraining response format. |
 | **Variable** | A placeholder (e.g., `{article}`) that will be replaced with actual data. |
 | **Template** | A reusable prompt structure with variables for different inputs. |
 
@@ -1066,4 +1102,4 @@ This work synthesizes public best practices from:
 
 > **Version History**: This document is a living standard. Version history and changelog are tracked via Git tags and GitHub Releases.
 > 
-> **Last Updated**: 2025-12-04
+> **Last Updated**: 2026-08-08
