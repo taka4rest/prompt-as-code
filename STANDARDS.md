@@ -275,7 +275,7 @@ Input: {service_category}
 
 ### CO-STAR Framework
 
-The CO-STAR framework, introduced by Sheila Teo at the GovTech Singapore GPT-4 Prompt Engineering Competition (2023), is a widely adopted structured approach for prompt design in enterprise and public sector applications.
+The CO-STAR framework, developed by GovTech Singapore's Data Science & AI team and widely popularized through their GPT-4 Prompt Engineering Competition (2023), is a widely adopted structured approach for prompt design in enterprise and public sector applications.
 
 #### The 6 Elements of CO-STAR
 
